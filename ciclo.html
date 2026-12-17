@@ -253,6 +253,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.12;background:
 <section id="v-desempenho" hidden><div id="ds"></div></section>
 <footer><span id="st"></span><span id="lb"></span><button id="un" type="button" disabled>Desfazer</button><button id="reset" type="button">Limpar marcações</button><button id="bk" type="button">Baixar backup</button><button id="rs" type="button">Restaurar backup</button><button id="ab" type="button">Backups automáticos</button><input id="fi" type="file" accept=".json,application/json" hidden></footer>
 <div id="bkbox" hidden style="padding:0 12px 20px;text-align:center"><p style="font-size:13px">Não foi possível baixar. Copie o texto abaixo e guarde onde preferir:</p><textarea id="bkt" readonly rows="4" style="width:100%;max-width:640px;font-size:12px"></textarea></div>
+<div style="text-align:center;padding:0 12px 12px"><button id="hrb" type="button">Horas por matéria</button><div id="hrp" hidden></div></div>
 <div id="abk" hidden style="padding:0 12px 20px"></div>
 <div id="rsbox" hidden style="padding:10px 12px 20px;text-align:center"><p id="rst" style="font-size:14px;margin-bottom:8px"></p><button id="rsok" type="button">Substituir tudo</button> <button id="rsno" type="button">Cancelar</button></div>
 <div id="tip" role="status" hidden></div>
@@ -292,15 +293,21 @@ var TOP=[
 function pop(n){var c=0;while(n){c+=n&1;n>>=1}return c}
 function hh(m){return pop(m)/2}
 function fm(n){return String(Math.round(n*10)/10).replace(".",",")}
+function hrs(w){var m=state.hr||{},r=null;for(var k=1;k<=w;k++)if(m[k])r=m[k];return r||SUBS.map(function(x){return x[1]})}
+function per(w){return hrs(+w).reduce(function(a,b){return a+b},0)}
+function totPer(){var n=0;for(var w=1;w<=W;w++)n+=per(w);return n}
+function boxes(w,i){var m=state[w+"-"+i]||0,top=0;for(var b=0;b<32;b++)if(m>>>b&1)top=b+1;return Math.max(hrs(w)[i],Math.ceil(top/2))}
+var SIG="";function sig(){var a=[firstOpen()];for(var w=1;w<=W;w++)SUBS.forEach(function(s,i){a.push(boxes(w,i))});return a.join()}
 function build(){
+  SIG=sig();var now=hrs(firstOpen());
   var h='<thead><tr><th class="corner">CICLO</th><th class="dt">DATAS<small>início e fim</small></th>';
-  SUBS.forEach(function(s){h+='<th class="s '+s[2]+'">'+s[0]+'<small>'+s[1]+'h</small></th>'});
-  h+='<th class="s" style="background:#d9822b">SIMULADOS E QUESTÕES<small>24h</small></th>';h+='<th>TOTAL<small>24h</small></th></tr></thead><tbody>';
+  SUBS.forEach(function(s){h+='<th class="s '+s[2]+'">'+s[0]+'<small>'+now[SUBS.indexOf(s)]+'h</small></th>'});
+  h+='<th class="s" style="background:#d9822b">SIMULADOS E QUESTÕES<small>24h</small></th>';h+='<th>TOTAL<small>'+per(firstOpen())+'h</small></th></tr></thead><tbody>';
   for(var w=1;w<=W;w++){
     h+='<tr data-w="'+w+'"><td class="wk">CICLO '+w+'</td><td class="d"><label><span>Início</span><input type="date" data-w="'+w+'" data-f="i" aria-label="Início do ciclo '+w+'"></label><label><span>Fim</span><input type="date" data-w="'+w+'" data-f="f" aria-label="Fim do ciclo '+w+'"></label><input type="text" class="ob" maxlength="200" placeholder="Observações do ciclo" data-w="'+w+'" aria-label="Observações do ciclo '+w+'"></td>';
     SUBS.forEach(function(s,i){
-      h+='<td class="c" data-lab="'+s[0]+' • '+s[1]+'h"><div class="g">';
-      for(var b=0;b<s[1];b++){var al='Ciclo '+w+', '+s[0].toLowerCase()+', hora '+(b+1);h+='<div class="bx" style="--col:var(--'+s[2]+')">';[0,1].forEach(function(k){h+='<button type="button" class="hf '+(k?'b':'a')+'" data-w="'+w+'" data-s="'+i+'" data-b="'+(2*b+k)+'" aria-pressed="false" aria-label="'+al+(k?', segunda metade (30 min)':', primeira metade (30 min)')+'"></button>'});h+='</div>'}
+      h+='<td class="c" data-lab="'+s[0]+' • '+hrs(w)[i]+'h"><div class="g">';
+      for(var b=0;b<boxes(w,i);b++){var al='Ciclo '+w+', '+s[0].toLowerCase()+', hora '+(b+1);h+='<div class="bx" style="--col:var(--'+s[2]+')">';[0,1].forEach(function(k){h+='<button type="button" class="hf '+(k?'b':'a')+'" data-w="'+w+'" data-s="'+i+'" data-b="'+(2*b+k)+'" aria-pressed="false" aria-label="'+al+(k?', segunda metade (30 min)':', primeira metade (30 min)')+'"></button>'});h+='</div>'}
       h+='</div><div class="qa"><input type="number" min="0" inputmode="numeric" placeholder="Q" data-w="'+w+'" data-s="'+i+'" data-f="q" aria-label="Questões feitas, ciclo '+w+', '+s[0].toLowerCase()+'"><input type="number" min="0" inputmode="numeric" placeholder="A" data-w="'+w+'" data-s="'+i+'" data-f="a" aria-label="Acertos, ciclo '+w+', '+s[0].toLowerCase()+'"><span class="pc">–</span></div></td>';
     });
     var sx='<td class="c sqc" style="--col:#d9822b" data-lab="SIMULADOS E QUESTÕES • 24h"><div class="g">';for(var b2=0;b2<24;b2++)sx+='<button type="button" class="hx" data-w="'+w+'" data-s="x" data-b="'+b2+'" aria-pressed="false" aria-label="Ciclo '+w+', simulados e questões, hora '+(b2+1)+'"></button>';h+=sx+'</div><div class="sm2 sqn">0/24 h</div></td>';
@@ -310,6 +317,7 @@ function build(){
 }
 function paint(){
   autoOff();
+  if(SIG!==sig()){build();showCur()}
   var tn=new Date(),TODAY=tn.getFullYear()+"-"+("0"+(tn.getMonth()+1)).slice(-2)+"-"+("0"+tn.getDate()).slice(-2),late=0,all=0;document.querySelectorAll(".ob").forEach(function(i){if(document.activeElement!==i)i.value=state["o"+i.dataset.w]||""});document.querySelectorAll('input[type="date"][data-w]').forEach(function(i){var d=state["d"+i.dataset.w]||{};i.value=d[i.dataset.f]||""});
   document.querySelectorAll(".hf,.hx").forEach(function(b){
     var m=state[b.dataset.w+"-"+b.dataset.s]||0;
@@ -321,10 +329,10 @@ function paint(){
     all+=n;
     var sxn=tr.querySelector(".sqn");if(sxn)sxn.textContent=pop(state[w+"-x"]||0)+"/24 h";
     var t=tr.querySelector(".t");
-    t.textContent=n>=PER?"✓ "+fm(n)+"/"+PER:fm(n)+"/"+PER;
-    t.classList.toggle("full",n>=PER);
-    tr.querySelector(".wk").classList.toggle("full",n>=PER);
-    var de=(state["d"+w]||{}).f,lt=!!de&&TODAY>de&&n<PER;
+    t.textContent=n>=per(w)?"✓ "+fm(n)+"/"+per(w):fm(n)+"/"+per(w);
+    t.classList.toggle("full",n>=per(w));
+    tr.querySelector(".wk").classList.toggle("full",n>=per(w));
+    var de=(state["d"+w]||{}).f,lt=!!de&&TODAY>de&&n<per(w);
     tr.querySelector(".wk").classList.toggle("late",lt);tr.querySelector("td.d").classList.toggle("late",lt);t.classList.toggle("late",lt);if(lt)late++;
   });
   var sq=SUBS.map(function(){return 0}),sa=sq.slice();
@@ -343,8 +351,8 @@ function paint(){
     if(sq[i]>0){b.textContent=Math.round(sa[i]/sq[i]*100)+"%";sp.textContent=sa[i]+"/"+sq[i]}else{b.textContent="–";sp.textContent="sem dados"}
   });
   var sqs=0;for(var w2=1;w2<=W;w2++)sqs+=pop(state[w2+"-x"]||0);var st2=document.getElementById("sqtot");if(st2)st2.textContent=sqs+" h";
-  paintDias();updLb();document.body.classList.toggle("ef",efOn());paintSel();paintEd();paintHoje();paintRev();paintEr();if(!document.getElementById("v-desempenho").hidden)renderDes();document.getElementById("pb").style.width=(all/(W*PER)*100)+"%";
-  document.getElementById("total").textContent=fm(all)+" de "+(W*PER)+" horas"+(late?" • "+late+(late>1?" ciclos atrasados":" ciclo atrasado"):"");
+  paintDias();updLb();document.body.classList.toggle("ef",efOn());paintSel();paintEd();paintHoje();paintRev();paintEr();if(!document.getElementById("v-desempenho").hidden)renderDes();document.getElementById("pb").style.width=(all/totPer()*100)+"%";
+  document.getElementById("total").textContent=fm(all)+" de "+totPer()+" horas"+(late?" • "+late+(late>1?" ciclos atrasados":" ciclo atrasado"):"");
 }
 var FRASES=["Constância vence talento quando o talento descansa.","Cada meia hora estudada é um passo rumo à farda.","Hoje você está mais perto da aprovação do que ontem.","Disciplina é fazer o que precisa ser feito, mesmo sem vontade.","Quem estuda hoje não implora vaga amanhã.","Não precisa ser perfeito, precisa ser feito todos os dias.","A aprovação é construída em dias comuns de estudo.","Errar na questão agora é acertar na prova depois.","O cansaço passa; a aprovação fica.","Seu futuro agradece a hora que você estuda hoje.","Um dia de cada vez, um ciclo de cada vez.","Foque no processo: o resultado vem como consequência.","Quem persiste chega. Continue.","Pequenos esforços diários constroem grandes conquistas.","Revise seus erros: eles mostram onde você precisa evoluir.","Não compare o seu começo com o meio da jornada de ninguém.","Hoje é dia de somar horas, questões e confiança.","Sua rotina de estudos é o seu treinamento.","Quem não desiste, a vaga encontra.","Mantenha o foco: a farda está esperando por você.","Faça hoje o que o você de fevereiro vai agradecer.","Disciplina é a ponte entre a meta e a conquista.","Comece pequeno, mas comece agora.","Descansar faz parte; desistir não.","Cada questão resolvida é uma dúvida a menos.","O esforço de hoje vira a segurança do dia da prova.","Confie no processo e faça o seu melhor hoje.","A rotina vence a motivação nos dias difíceis.","Você já começou. Agora é manter o ritmo.","Foco, fé e frequência.","Quem treina como aprovado, chega como aprovado."];
 function paintDias(){
@@ -382,10 +390,10 @@ rb.addEventListener("click",function(){
   clearTimeout(rt);rb.classList.remove("arm");rb.textContent="Limpar marcações";snap();Object.keys(state).forEach(function(k){if(/^\d+-(\d+|x)$/.test(k))delete state[k]});if(state.ts){var t2={};Object.keys(state.ts).forEach(function(k){if(k.charAt(0)!=="h")t2[k]=state.ts[k]});state.ts=t2}dirty=true;paint();save();
 });
 function cyc(w){var n=0;SUBS.forEach(function(s,i){n+=hh(state[w+"-"+i]||0)});return n}
-function firstOpen(){for(var w=1;w<=W;w++){if(cyc(w)<PER)return w}return W}
+function firstOpen(){for(var w=1;w<=W;w++){if(cyc(w)<per(w))return w}return W}
 function showCur(){document.querySelectorAll("tbody tr").forEach(function(tr){tr.classList.toggle("cur",+tr.dataset.w===cur)});document.getElementById("sel").value=cur}
 function setMode(o){one=o;document.getElementById("v-ciclos").classList.toggle("one",o);document.getElementById("mode").textContent=o?"Ver tabela":"Ver um ciclo por vez";showCur();try{localStorage.setItem(LS+"-mode",o?"1":"0")}catch(e){}}
-function paintSel(){var s=document.getElementById("sel");for(var w=1;w<=W;w++){var n=cyc(w);s.options[w-1].text="Ciclo "+w+(n>=PER?" ✓":" ("+fm(n)+"/"+PER+")")}}
+function paintSel(){var s=document.getElementById("sel");for(var w=1;w<=W;w++){var n=cyc(w);s.options[w-1].text="Ciclo "+w+(n>=per(w)?" ✓":" ("+fm(n)+"/"+per(w)+")")}}
 function buildEd(){
   var h="";
   TOP.forEach(function(list,i){
@@ -520,7 +528,7 @@ document.getElementById("ab").addEventListener("click",function(){var p=document
 document.getElementById("abk").addEventListener("click",function(e){var b=e.target.closest("button[data-rb]");if(!b)return;if(!b.dataset.c){b.dataset.c="1";b.textContent="Confirmar?";setTimeout(function(){if(b.isConnected){delete b.dataset.c;b.textContent="Restaurar"}},3000);return}COLB.doc(b.dataset.rb).get().then(function(s){if(!s.exists)return;snap();state=fix((s.data()||{}).m||{});cur=firstOpen();showCur();paint();renderRd();renderSm();dirty=true;save();setStatus("Backup restaurado")})});
 function toggleOff(){var T=todayStr(),at=firstOpen(),off=Object.assign({},state.off),on=!off[T],n=on?1:-1;snap();if(on)off[T]=1;else delete off[T];state.off=off;for(var w=at;w<=W;w++){var d=state["d"+w];if(!d)continue;d=Object.assign({},d);if(w===at){if(d.f)d.f=addD(d.f,n)}else{if(d.i)d.i=addD(d.i,n);if(d.f)d.f=addD(d.f,n)}state["d"+w]=d}dirty=true;paint();paintHoje();save()}
 function paintHoje(){
-  var T=todayStr(),g=gv(),S=stats(),at=firstOpen(),n=cyc(at),falta=PER-n,fim=(state["d"+at]||{}).f,dl=fim?dd(T,fim):null,h="",due=[],nor=[],rx=rates();
+  var T=todayStr(),g=gv(),S=stats(),at=firstOpen(),n=cyc(at),falta=per(at)-n,fim=(state["d"+at]||{}).f,dl=fim?dd(T,fim):null,h="",due=[],nor=[],rx=rates();
   TOP.forEach(function(l,i){l.forEach(function(t,j){var v=state["c"+i+"-"+j];if(typeof v!=="string")return;var st=sched(i,j),m=state["v"+i+"-"+j]||0;
     st.forEach(function(x,k){if((m>>k)&1)return;if(state.rs&&addD(v,x)<=state.rs)return;var days=dd(v,T)-x;if(days>=0)due.push({i:i,j:j,k:k,n:x,late:days,hi:t.charAt(0)==="A"&&m===0})});
     if(t.charAt(0)==="A"&&m===0){var nr=nextRev(i,j);if(nr&&!nr.done&&dd(v,T)-nr.n<0)nor.push({i:i,j:j,d:nr.d})}})});
@@ -529,16 +537,16 @@ function paintHoje(){
   var qi=weak!=null?weak:least,cu=S[qi].c[at],rem=g.q[qi]-(cu?cu.q:0),N=rem>0?Math.min(30,Math.max(10,rem)):10;
   var parts=[];if(due.length)parts.push("revisar "+SUBS[due[0].i][0]+(due.length>1?" (+"+(due.length-1)+(due.length>2?" revisões":" revisão")+")":""));
   parts.push("resolver "+N+" questões de "+SUBS[qi][0]);
-  var hi2=-1,hr=0;SUBS.forEach(function(s2,i){var r=s2[1]-hh(state[at+"-"+i]||0);if(r>hr){hr=r;hi2=i}});
+  var hi2=-1,hr=0;SUBS.forEach(function(s2,i){var r=hrs(at)[i]-hh(state[at+"-"+i]||0);if(r>hr){hr=r;hi2=i}});
   if(hi2>=0){var hm=Math.min(2,hr),nt=efOn()?nextTopic(hi2):null;parts.push("concluir "+fm(hm)+(hm>1?" horas":" hora")+" de "+SUBS[hi2][0]+(nt?', começando por “'+nt+'”':''))}
   var md;if(falta<=0)md="Ciclo "+at+" concluído: use o tempo para revisões e questões.";
   else if(dl==null||!(state["d"+at]||{}).i)md="Defina o início e o fim do ciclo "+at+" para calcular a meta diária.";
   else{var ini=state["d"+at].i,offs=state.off||{},no=Object.keys(offs).filter(function(k){return k>=ini&&k<=fim}).length,tot=Math.max(1,dd(ini,fim)+1-no),qt=0;g.q.forEach(function(x){qt+=x});var th=0,ts2=state.ts||{};Object.keys(ts2).forEach(function(k){if(k.charAt(0)==="h"&&typeof ts2[k]==="string"){var d0=new Date(ts2[k]);if(!isNaN(d0)&&d0.getFullYear()+"-"+("0"+(d0.getMonth()+1)).slice(-2)+"-"+("0"+d0.getDate()).slice(-2)===T)th+=.5}});
-    md=offs[T]?"Hoje está marcado como dia sem estudo. Nada acumula: o fim do ciclo foi adiado em 1 dia.":"Meta diária fixa: "+fm(PER/tot)+" h e "+Math.ceil(qt/tot)+" questões. Hoje: "+fm(th)+" h marcadas."+(dl<0?" O prazo do ciclo passou: o ritmo continua o mesmo, só ajuste a data de fim.":"")+" Se perder um dia, nada acumula: toque em “Não estudei hoje”."}
+    md=offs[T]?"Hoje está marcado como dia sem estudo. Nada acumula: o fim do ciclo foi adiado em 1 dia.":"Meta diária fixa: "+fm(per(at)/tot)+" h e "+Math.ceil(qt/tot)+" questões. Hoje: "+fm(th)+" h marcadas."+(dl<0?" O prazo do ciclo passou: o ritmo continua o mesmo, só ajuste a data de fim.":"")+" Se perder um dia, nada acumula: toque em “Não estudei hoje”."}
   h+='<h2>Prioridade de hoje</h2><div class="cd"><div class="fr"><b>Prioridade de hoje: '+(parts.length>1?parts.slice(0,-1).join(", ")+" e "+parts[parts.length-1]:parts[0])+'.</b></div><div class="sm2">'+md+(state.am&&state.am.d===T?' <b>Aviso:</b> '+state.am.n+(state.am.n>1?' dias sem marcação foram registrados':' dia sem marcação foi registrado')+' automaticamente como sem estudo; o ciclo foi adiado.':'')+'</div><div class="mt"><button type="button" id="offb"'+((state.off||{})[T]?' class="on"':'')+'>'+((state.off||{})[T]?"Desfazer “não estudei hoje”":"Não estudei hoje")+'</button></div></div>';
   var pnn=state.pp>=1&&state.pp<=6?state.pp:1,pl2=PLAN[pnn-1],nx2=PLAN[pnn%6];
   h+='<h2>Cronograma de hoje</h2><div class="cd"><div class="fr"><b>Dia '+pnn+' de 6</b></div><div class="sm2">'+planTxt(pl2)+'</div><div class="sm2">Depois: dia '+(pnn%6+1)+' — '+planTxt(nx2)+'</div><div class="mt"><button type="button" id="pdone" class="bt2">Concluir dia</button><button type="button" id="pprev" class="bt2">◀</button><button type="button" id="pnext" class="bt2">▶</button></div></div>';
-  h+='<h2>Ciclo atual</h2><div class="cd"><b>Ciclo '+at+': '+fm(n)+' de '+PER+' h</b><div class="sm2">Faltam '+fm(falta)+' h'+(dl==null?'':dl>=0?' • restam '+(dl+1)+(dl?' dias':' dia')+' (contando hoje)':' • atrasado há '+(-dl)+(dl<-1?' dias':' dia'))+'</div></div>';
+  h+='<h2>Ciclo atual</h2><div class="cd"><b>Ciclo '+at+': '+fm(n)+' de '+per(at)+' h</b><div class="sm2">Faltam '+fm(falta)+' h'+(dl==null?'':dl>=0?' • restam '+(dl+1)+(dl?' dias':' dia')+' (contando hoje)':' • atrasado há '+(-dl)+(dl<-1?' dias':' dia'))+'</div></div>';
   
   due.forEach(function(d){h+='<div class="it'+(d.hi?' hi':d.late>0?' late':'')+'"><div class="tx"><small>'+SUBS[d.i][0]+' • revisão de '+lab(d.n)+' • '+(d.late>0?'atrasada há '+d.late+(d.late>1?' dias':' dia'):'vence hoje')+'</small>'+(d.hi?'<small><b>Alta incidência sem nenhuma revisão</b></small>':'')+TOP[d.i][d.j].split("|")[1]+'</div><button type="button" data-a="rv" data-s="'+d.i+'" data-j="'+d.j+'" data-r="'+d.k+'">Feito</button></div>'});
   if(nor.length){h+='<h2>Alta incidência sem nenhuma revisão ('+nor.length+')</h2>';nor.forEach(function(d){h+='<div class="it hi"><div class="tx"><small>'+SUBS[d.i][0]+' • primeira revisão em '+brd(d.d)+'</small>'+TOP[d.i][d.j].split("|")[1]+'</div></div>'})}
@@ -610,11 +618,11 @@ function stats(){
 }
 function renderDes(){
   var S=stats(),g=gv(),at=firstOpen(),T=todayStr(),h="";
-  var n=cyc(at),falta=PER-n,fim=(state["d"+at]||{}).f,rh;
+  var n=cyc(at),falta=per(at)-n,fim=(state["d"+at]||{}).f,rh;
   if(falta<=0)rh="Ciclo concluído.";
   else if(!fim)rh="Defina a data de fim do ciclo "+at+" para ver quantas horas por dia você precisa.";
   else{var dl=dd(T,fim);rh=dl>=0?"Restam "+(dl+1)+(dl?" dias":" dia")+" (contando hoje): precisa de "+(Math.round(falta/(dl+1)*10)/10)+" h por dia.":"Atrasado há "+(-dl)+(dl<-1?" dias":" dia")+". Para concluir em 3 dias: "+(Math.round(falta/3*10)/10)+" h por dia."}
-  h+='<h2>Ritmo do ciclo '+at+'</h2><div class="cd"><b>'+fm(n)+' de '+PER+' h feitas</b><div class="sm2">Faltam '+fm(falta)+' h. '+rh+'</div></div>';
+  h+='<h2>Ritmo do ciclo '+at+'</h2><div class="cd"><b>'+fm(n)+' de '+per(at)+' h feitas</b><div class="sm2">Faltam '+fm(falta)+' h. '+rh+'</div></div>';
   var tq=0,ta=0,pend=0,cq=0,ca=0,pq=0,pa=0,neg=0;
   S.forEach(function(x,i){tq+=x.q;ta+=x.a;var cl=(state["e"+i]||[]).reduce(function(a,b){return a+b},0);pend+=Math.max(0,x.q-x.a-cl);if(x.h>=2&&x.q/x.h<5)neg++;
     Object.keys(x.c).forEach(function(w){if(+w===at){cq+=x.c[w].q;ca+=x.c[w].a}else if(+w<at){pq+=x.c[w].q;pa+=x.c[w].a}})});
@@ -628,7 +636,7 @@ function renderDes(){
     if(x.h>=2&&x.q/x.h<5)msg=!x.q?"Nenhuma questão registrada em "+fm(x.h)+" h de estudo.":(r>=m?"Boa taxa, mas volume de questões ainda baixo; aumente a prática ativa.":"Muitas horas e poucas questões: resolva mais questões desta disciplina.");
     var chips=CATS.map(function(c,k){return '<span class="cg"><button type="button" data-ec="'+i+'" data-k="'+k+'" data-d="1">'+c+' '+(ec[k]||0)+'</button><button type="button" class="mn" data-ec="'+i+'" data-k="'+k+'" data-d="-1" aria-label="Remover um erro de '+c+'">−</button></span>'}).join("");
     h+='<div class="cd" style="border-left-color:var(--'+s[2]+')"><div class="hd2"><b>#'+(pos+1)+' '+s[0]+'</b><span class="pp '+cls+'">'+pct(r)+'</span></div><div class="bar2"><i class="'+cls+'" style="width:'+(r==null?0:Math.min(100,r))+'%"></i><u style="left:'+m+'%"></u></div>'
-     +'<div class="sm2">'+x.a+' acertos em '+x.q+' questões • '+fm(x.h)+' h estudadas ('+(x.h?Math.round(x.q/x.h*10)/10:0)+' q/h) • ciclo '+at+': '+fm(hh(state[at+"-"+i]||0))+'/'+s[1]+' h</div>'
+     +'<div class="sm2">'+x.a+' acertos em '+x.q+' questões • '+fm(x.h)+' h estudadas ('+(x.h?Math.round(x.q/x.h*10)/10:0)+' q/h) • ciclo '+at+': '+fm(hh(state[at+"-"+i]||0))+'/'+hrs(at)[i]+' h</div>'
      +'<div class="sm2">Ciclo '+at+': '+(cur?cur.q:0)+' de '+g.q[i]+' questões • '+trend(cur?cur.a/cur.q*100:null,cp?cpa/cp*100:null)+'</div>'
      +(msg?'<div class="wn">'+msg+'</div>':'')
      +'<div class="mt">Meta de acerto <input type="number" min="0" max="100" inputmode="numeric" data-g="a" data-i="'+i+'" value="'+m+'"> % • Mín. de questões por ciclo <input type="number" min="0" inputmode="numeric" data-g="q" data-i="'+i+'" value="'+g.q[i]+'"></div>'
@@ -710,6 +718,9 @@ document.getElementById("rd").addEventListener("input",function(e){
   dirty=true;paintRd();save();
 });
 build();buildEd();
+document.getElementById("hrb").addEventListener("click",function(){var p=document.getElementById("hrp");p.hidden=!p.hidden;if(p.hidden)return;var at=firstOpen(),h=hrs(at);
+p.innerHTML='<p class="sm2">Vale do ciclo '+at+' em diante (1 a 16 h). Os anteriores não mudam.</p>'+SUBS.map(function(s,i){return '<p class="sm2">'+s[0]+' <input type="number" min="1" max="16" inputmode="numeric" style="width:64px" value="'+h[i]+'"> h</p>'}).join('')+'<button type="button">Salvar horas</button>';
+p.querySelector("button").onclick=function(){var v=[].map.call(p.querySelectorAll("input"),function(x){return Math.min(16,Math.max(1,Math.round(+x.value)||1))});snap();var m=Object.assign({},state.hr);Object.keys(m).forEach(function(k){if(+k>=at)delete m[k]});m[at]=v;state.hr=m;p.hidden=true;dirty=true;paint();save()}});
 var sl=document.getElementById("sel");
 for(var k2=1;k2<=W;k2++){var op=document.createElement("option");op.value=k2;sl.appendChild(op)}
 try{var s0=localStorage.getItem(LS);if(s0)state=fix(JSON.parse(s0))}catch(e){state={}}
