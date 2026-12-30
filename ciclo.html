@@ -884,7 +884,7 @@ const sb=window.supabase.createClient(URL_,KEY),ses=(await sb.auth.getSession())
 if(!ses){const b=aviso('<b>Entre antes de marcar qualquer coisa</b><br><input type="email" placeholder="E-mail"> <input type="password" placeholder="Senha"> <button>Entrar</button><p></p>');const[m,p]=b.querySelectorAll('input');b.querySelector('button').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:m.value.trim(),password:p.value});if(error)b.querySelector('p').textContent='Não entrou: '+error.message;else location.reload()};return null}
 return{sb,id:ses.user.id}}catch(e){aviso('Sem conexão com o Supabase. Salvando só neste aparelho.');return null}})();
 function col(pre){const T=sb=>sb.from('bk');const run=async f=>f(T((await sbP).sb));
-return{doc:n=>({set:d=>run(async t=>chk(await t.upsert({id:pre+n,d}))),delete:()=>run(await t=>chk(await t.delete().eq('id',pre+n))),get:()=>run(async t=>{const r=chk(await t.select('d').eq('id',pre+n).maybeSingle());return{exists:!!r,data:()=>r&&r.d}})}),
+return{doc:n=>({set:d=>run(async t=>chk(await t.upsert({id:pre+n,d}))),delete:()=>run(async t=>chk(await t.delete().eq('id',pre+n))),get:()=>run(async t=>{const r=chk(await t.select('d').eq('id',pre+n).maybeSingle());return{exists:!!r,data:()=>r&&r.d}})}),
 get:()=>run(async t=>({docs:chk(await t.select('id,d').like('id',pre+'%')).map(x=>({id:x.id.slice(pre.length),data:()=>x.d}))}))}}
 window.claude={use:async n=>{
 if(n=='downloads')return{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click()}};
