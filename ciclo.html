@@ -1266,6 +1266,20 @@ function renderDes(){
   var wk=0,rdue=0,rdone=0,ep=0,ecr=0;
   TOP.forEach(function(l,i){l.forEach(function(t,j){var v=state["c"+i+"-"+j];if(typeof v!=="string")return;if(dd(v,T)<=6)wk++;sched(i,j).forEach(function(r,k){if(dd(v,T)-r>=0&&!(state.rs&&addD(v,r)<=state.rs)){rdue++;if(((state["v"+i+"-"+j]||0)>>k)&1)rdone++}})})});
   rdList().forEach(function(e){var x=e.d?dd(e.d,T):-1;if(x>=0&&x<=6){ep++;if((e.n||[]).length===4&&e.n.every(function(v){return v!=null}))ecr++}});
+  if(DISC){
+    var SL=smList().filter(function(e){return (e.n||[]).some(function(v){return v!=null})}).slice().sort(function(a,b){return String(a.d||"9999").localeCompare(String(b.d||"9999"))});
+    h+='<h2>Simulados</h2>';
+    if(!SL.length)h+='<div class="cd"><div class="sm2">Preencha as notas na aba Simulados para ver aqui.</div></div>';
+    else{
+      DISC.forEach(function(x,k){
+        var v=SL.map(function(e){return e.n[k]}).filter(function(n){return n!=null});if(!v.length)return;
+        var m=v.reduce(function(a,b){return a+b},0)/v.length,u=v[v.length-1],df=v.length>1?u-v[v.length-2]:null;
+        h+='<div class="cd"><div class="hd2"><b>'+x[0]+'</b><span class="pp">'+pct(m*10)+'</span></div><div class="bar2"><i style="width:'+Math.max(0,Math.min(100,m*10))+'%"></i></div><div class="sm2">Média '+(Math.round(m*10)/10)+'/10 em '+v.length+(v.length>1?' simulados':' simulado')+' • último: '+u+'/10'+(df==null?'':' ('+(df>0?'+':'')+df+' em relação ao anterior)')+'</div></div>';
+      });
+      var ev=SL.filter(function(e){return e.n.length===6&&e.n.every(function(v){return v!=null})});
+      if(ev.length){h+='<div class="cd"><b>Evolução do total</b>';ev.forEach(function(e,i){var t=e.n.reduce(function(a,b){return a+b},0);h+='<div class="sm2">'+(e.d?e.d.split("-").reverse().join("/"):"sem data")+' • '+String(e.t||("Simulado "+(i+1))).replace(/&/g,"&amp;").replace(/</g,"&lt;")+': <b>'+t+'/60</b></div>'});h+='</div>'}
+    }
+  }
   h+='<h2>Metas da semana (últimos 7 dias)</h2><div class="cd"><div class="mt">Tópicos estudados: <b>'+wk+'</b> • meta <input type="number" min="0" inputmode="numeric" data-g="tp" value="'+g.tp+'"></div><div class="mt rvl">Revisões vencidas cumpridas: <b>'+rdone+' de '+rdue+'</b> ('+(rdue?pct(rdone/rdue*100):"–")+') • meta <input type="number" min="0" max="100" inputmode="numeric" data-g="rv" value="'+g.rv+'"> %</div><div class="mt">Redações: <b>'+ep+'</b> produzidas, <b>'+ecr+'</b> corrigidas (com as 4 notas) • meta <input type="number" min="0" inputmode="numeric" data-g="rd" value="'+g.rd+'"></div></div>';
   document.getElementById("ds").innerHTML=h;
 }
