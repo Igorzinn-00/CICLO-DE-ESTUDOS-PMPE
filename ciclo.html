@@ -1242,7 +1242,9 @@ function renderDes(){
   var tq=0,ta=0,pend=0,cq=0,ca=0,pq=0,pa=0,neg=0;
   S.forEach(function(x,i){tq+=x.q;ta+=x.a;var cl=(state["e"+i]||[]).reduce(function(a,b){return a+b},0);pend+=Math.max(0,x.q-x.a-cl);if(x.h>=2&&x.q/x.h<5)neg++;
     Object.keys(x.c).forEach(function(w){if(+w===at){cq+=x.c[w].q;ca+=x.c[w].a}else if(+w<at){pq+=x.c[w].q;pa+=x.c[w].a}})});
-  h+='<h2>Resumo geral</h2><div class="cd"><div class="kp"><span><b>'+tq+'</b>questões</span><span><b>'+ta+'</b>acertos</span><span><b>'+(tq-ta)+'</b>erros</span><span><b>'+pend+'</b>erros sem classificar</span></div>'+pie(tq,ta)+'<div class="sm2">Acerto geral: '+(tq?pct(ta/tq*100):"–")+' • '+trend(cq?ca/cq*100:null,pq?pa/pq*100:null)+'</div><div class="sm2">Disciplinas com pouca prática de questões: '+neg+'</div></div>';
+  var mq=0,ma=0;smList().forEach(function(e){(e.n||[]).forEach(function(v){if(v!=null){mq+=10;ma+=v}})});
+  tq+=mq;ta+=ma;
+  h+='<h2>Resumo geral</h2><div class="cd"><div class="kp"><span><b>'+tq+'</b>questões</span><span><b>'+ta+'</b>acertos</span><span><b>'+(tq-ta)+'</b>erros</span><span><b>'+pend+'</b>erros sem classificar</span></div>'+pie(tq,ta)+'<div class="sm2">Acerto geral: '+(tq?pct(ta/tq*100):"–")+' • '+trend(cq?ca/cq*100:null,pq?pa/pq*100:null)+'</div><div class="sm2">Disciplinas com pouca prática de questões: '+neg+'</div><div class="sm2">Inclui os simulados: '+mq+' questões e '+ma+' acertos. Dos ciclos: '+(tq-mq)+' questões.</div></div>';
   var ord=SUBS.map(function(_,i){return i}).sort(function(a,b){var ra=S[a].q?S[a].a/S[a].q:null,rb=S[b].q?S[b].a/S[b].q:null;if(ra==null&&rb==null)return a-b;if(ra==null)return 1;if(rb==null)return -1;return ra-rb});
   h+='<h2>Disciplinas, da mais fraca para a mais forte</h2>';
   ord.forEach(function(i,pos){
